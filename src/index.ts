@@ -23,6 +23,13 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { fetchJson, bladJakoWynik, SaosError } from "./saos-http.js";
 import {
+  coverageNotice,
+  judgmentTypeLabel,
+  judgmentTypeMismatch,
+  JUDGMENT_TYPE_PL,
+  type CoverageNotice,
+} from "./saos-meta.js";
+import {
   parseCaseNumber,
   buildCaseNumberRegex,
   scanWindows,
@@ -171,13 +178,16 @@ interface SearchResponse {
   links?: Array<{ rel?: string; href?: string }>;
 }
 
-function formatSearchResults(raw: unknown): string {
+function formatSearchResults(raw: unknown, notice: CoverageNotice | null = null): string {
   const data = raw as SearchResponse;
   const items = data.items ?? [];
   const total = data.info?.totalResults ?? 0;
+  // Ostrzezenie o pokryciu idzie na SAM POCZATEK - slaby model czyta poczatek odpowiedzi.
+  const head = notice ? `${notice.message}\n\n` : "";
 
   if (items.length === 0) {
     return (
+      head +
       "Brak wynikow w bazie SAOS dla podanych kryteriow.\n\n" +
       "Uwaga: pokrycie SAOS jest nierowne wg typu sadu. Sady administracyjne " +
       "(WSA/NSA) nie sa indeksowane - dla orzeczen administracyjnych uzyj " +
@@ -186,6 +196,7 @@ function formatSearchResults(raw: unknown): string {
   }
 
   const lines: string[] = [
+    ...(notice ? [notice.message, ""] : []),
     `Znalezione: ${total} orzeczen (pokazano ${items.length}).`,
     "Uwaga: daty bywaja znieksztalcone przez OCR (np. rok 3013) - przy " +
       "sortowaniu wg daty weryfikuj sygnature i date w zrodle. Sady " +
@@ -198,15 +209,18 @@ function formatSearchResults(raw: unknown): string {
     const courtName =
       it.division?.court?.name ?? it.division?.name ?? it.courtType ?? "nieznany";
     const date = it.judgmentDate ?? "?";
-    const type = it.judgmentType ?? "";
+    const type = judgmentTypeLabel(it.judgmentType);
     const link = `https://www.saos.org.pl/judgments/${it.id}`;
 
     // Strip HTML and truncate snippet
     const rawText = it.textContent ?? "";
-    const snippet = stripHtml(rawText).slice(0, 200);
+    const plain = stripHtml(rawText);
+    const snippet = plain.slice(0, 200);
+    const mismatch = judgmentTypeMismatch(it.judgmentType, plain);
 
     lines.push(`[${it.id}] ${sig}`);
     lines.push(`  Data: ${date} | Typ: ${type} | Sad: ${courtName}`);
+    if (mismatch) lines.push(`  Uwaga: ${mismatch}`);
     lines.push(`  Link: ${link}`);
     if (snippet) {
       lines.push(`  Fragment: ${snippet}...`);
@@ -277,10 +291,13 @@ function formatJudgment(raw: unknown): string {
     `Typ sadu   : ${d.courtType ?? "?"}`,
     `Sad        : ${courtName}`,
     `Data       : ${d.judgmentDate ?? "?"}`,
-    `Typ        : ${d.judgmentType ?? "?"}`,
+    `Typ        : ${judgmentTypeLabel(d.judgmentType)}`,
     `Sklad      : ${judgesList || "-"}`,
     `Slowa klucz: ${kws || "-"}`,
   ];
+
+  const mismatch = judgmentTypeMismatch(d.judgmentType, textRaw);
+  if (mismatch) lines.push(`Uwaga typ  : ${mismatch}`);
 
   if (legalBases) lines.push(`Podst. prawna: ${legalBases}`);
   if (refs) lines.push(`Przyw. akty  : ${refs}`);
@@ -323,6 +340,7 @@ interface SaosCitation {
   court?: string;
   judgment_date?: string;
   judgment_type?: string;
+  judgment_type_pl?: string;
   saos_id?: number;
   court_type?: string;
 }
@@ -348,6 +366,7 @@ function buildSearchCitations(raw: unknown): SaosCitation[] {
       ...(courtName && { court: courtName }),
       ...(date && { judgment_date: date }),
       ...(it.judgmentType && { judgment_type: it.judgmentType }),
+      ...(it.judgmentType && JUDGMENT_TYPE_PL[it.judgmentType] && { judgment_type_pl: JUDGMENT_TYPE_PL[it.judgmentType] }),
       saos_id: it.id,
       ...(it.courtType && { court_type: it.courtType }),
     });
@@ -371,6 +390,7 @@ function buildJudgmentCitation(raw: unknown): SaosCitation | null {
     ...(courtName && { court: courtName }),
     ...(d.judgmentDate && { judgment_date: d.judgmentDate }),
     ...(d.judgmentType && { judgment_type: d.judgmentType }),
+    ...(d.judgmentType && JUDGMENT_TYPE_PL[d.judgmentType] && { judgment_type_pl: JUDGMENT_TYPE_PL[d.judgmentType] }),
     saos_id: d.id,
     ...(d.courtType && { court_type: d.courtType }),
   };
@@ -673,7 +693,8 @@ const INSTRUCTIONS = `Ten serwer MCP udostepnia orzeczenia polskich sadow z bazy
 
 ## Twarde ograniczenia
 
-- **Pokrycie nierowne** - sady powszechne dobrze, SN/TK/KIO obecne. **Sady administracyjne (WSA/NSA) NIE sa w SAOS** - dla nich uzyj mcp-nsa (orzeczenia.nsa.gov.pl).
+- **Pokrycie nierowne** - sady powszechne dobrze, takze biezace. **SN, TK i KIO sa w SAOS ARCHIWALNE**: Sad Najwyzszy tylko do 2016-06-22, TK do 2015-12-09, KIO do 2018-09-06 (zmierzone 2026-12-01). Pusty wynik dla SN po 2016 NIE znaczy, ze SN nie orzekal - odpowiedz niesie wtedy \`structuredContent.coverage_notice\` i link do zrodla (SN: https://www.sn.pl/orzecznictwo). Powiedz to uzytkownikowi. **Sady administracyjne (WSA/NSA) NIE sa w SAOS** - dla nich uzyj mcp-nsa (orzeczenia.nsa.gov.pl).
+- **Rodzaj orzeczenia** - pole Typ: wyrok (SENTENCE), postanowienie (DECISION), uchwala (RESOLUTION), uzasadnienie (REASONS), zarzadzenie (REGULATION). SAOS czasem klasyfikuje uzasadnienie jako REGULATION - konektor nie zmienia danych, tylko dopisuje uwage, gdy naglowek tresci przeczy klasyfikacji.
 - **Daty znieksztalcone przez OCR** - mozesz zobaczyc "rok 3013" lub inne nielogiczne. Domyslny upper bound to dzisiaj, zeby OCR-mangled daty nie zalaly DESC sort. Weryfikuj sygnature i date w zrodle (saos.org.pl/judgments/{id}).
 - **Bez modyfikacji tresci** - zwracamy verbatim z SAOS. NIE prosc o parafraze "lepszym jezykiem" - to wartosc dowodowa.
 - **Stateless, bez cache PII** - kazde wywolanie idzie do upstream API. NIE polegaj na ciaglosci sesji - klient (Patron) sam zarzadza cache i retencja.
@@ -717,8 +738,9 @@ const TOOLS = [
     annotations: READ_ONLY_ANNOTATIONS,
     description:
       "Przeszukuje baze orzeczen sadow polskich w SAOS (System Analizy Orzeczen Sadowych). " +
-      "Pokrycie obejmuje takze orzeczenia biezace (lata 2024-2026 sa dobrze reprezentowane), " +
-      "ale jest nierowne wg typu sadu. Sady administracyjne (WSA/NSA) NIE sa indeksowane. " +
+      "Sady powszechne (COMMON) - takze orzeczenia biezace. ARCHIWALNE w SAOS: Sad Najwyzszy " +
+      "tylko do 2016-06 (nowsze: sn.pl/orzecznictwo), TK do 2015-12, KIO do 2018-09 - przy " +
+      "dateFrom poza tym zakresem wynik jest pusty, a odpowiedz to mowi. Sady administracyjne (WSA/NSA) NIE sa indeksowane. " +
       "Daty bywaja znieksztalcone przez OCR - weryfikuj sygnature i date w zrodle. " +
       "Przydatny do: analizy linii orzeczniczej, precedensow, " +
       "wyszukiwania po tresci / sygnatuze / sedzim / podstawie prawnej. " +
@@ -738,9 +760,9 @@ const TOOLS = [
           type: "string",
           enum: ["COMMON", "SUPREME", "CONSTITUTIONAL_TRIBUNAL", "NATIONAL_APPEAL_CHAMBER"],
           description:
-            "Typ sadu: COMMON=sady powszechne, SUPREME=Sad Najwyzszy, " +
-            "CONSTITUTIONAL_TRIBUNAL=Trybunal Konstytucyjny, " +
-            "NATIONAL_APPEAL_CHAMBER=Krajowa Izba Odwolawcza (KIO). " +
+            "Typ sadu: COMMON=sady powszechne, SUPREME=Sad Najwyzszy (w SAOS do 2016-06-22), " +
+            "CONSTITUTIONAL_TRIBUNAL=Trybunal Konstytucyjny (do 2015-12-09), " +
+            "NATIONAL_APPEAL_CHAMBER=Krajowa Izba Odwolawcza (KIO, do 2018-09-06). " +
             "NIE uzywaj ADMINISTRATIVE - sady admin nie sa w SAOS.",
         },
         judgeName: {
@@ -903,7 +925,7 @@ const VALID_COURT_TYPES = new Set([
 ]);
 
 const server = new Server(
-  { name: "mcp-saos", version: "1.3.1" }, // keep in sync with package.json "version"
+  { name: "mcp-saos", version: "1.4.0" }, // keep in sync with package.json "version"
   { capabilities: { tools: {} }, instructions: INSTRUCTIONS }
 );
 
@@ -930,6 +952,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           );
         }
         const zrodla: string[] = [];
+        const notice = coverageNotice(
+          a.courtType as string | undefined,
+          typeof a.dateFrom === "string" ? a.dateFrom : undefined
+        );
         const raw = await saosSearch({
           all: a.all as string | undefined,
           caseNumber: a.caseNumber as string | undefined,
@@ -943,9 +969,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           pageNumber: a.pageNumber as number | undefined,
         }, zrodla);
         return {
-          content: [{ type: "text", text: formatSearchResults(raw) }],
+          content: [{ type: "text", text: formatSearchResults(raw, notice) }],
           structuredContent: {
             citations: buildSearchCitations(raw),
+            coverage_notice: notice,
             provenance: provenance(zrodla, PROCESSING_SEARCH),
           },
         };

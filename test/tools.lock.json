@@ -1,6 +1,6 @@
 {
-  "package_version": "1.2.0",
-  "toolset_sha256": "891a516da9e89d3ffb1f655ee7f7796fb55441f246a060e222f78eb10b48b1bd",
+  "package_version": "1.4.0",
+  "toolset_sha256": "46da10d07be086f49082750e99c59ca4ac90599d63a0672b9a96215a6da0466c",
   "tools": {
     "get_judgment": {
       "sha256": "5cd47f36923d2462990bcd6bace3f0967595fb3b10a2dcae8c48e9f7b035ba68",
@@ -76,7 +76,7 @@
       }
     },
     "search": {
-      "sha256": "4489dd6920b5e07347894980550768407a196c7950502ee4cdd1d5bcf19fcad0",
+      "sha256": "dcdbbfc70b517bb40eb6f1c088174e2602e8b1060a5eea6627f299e124bbf435",
       "descriptor": {
         "annotations": {
           "destructiveHint": false,
@@ -84,7 +84,7 @@
           "openWorldHint": true,
           "readOnlyHint": true
         },
-        "description": "Przeszukuje baze orzeczen sadow polskich w SAOS (System Analizy Orzeczen Sadowych). Pokrycie obejmuje takze orzeczenia biezace (lata 2024-2026 sa dobrze reprezentowane), ale jest nierowne wg typu sadu. Sady administracyjne (WSA/NSA) NIE sa indeksowane. Daty bywaja znieksztalcone przez OCR - weryfikuj sygnature i date w zrodle. Przydatny do: analizy linii orzeczniczej, precedensow, wyszukiwania po tresci / sygnatuze / sedzim / podstawie prawnej. Bledy: `invalid_court_type` (zly enum), `upstream_error` (HTTP/timeout API).",
+        "description": "Przeszukuje baze orzeczen sadow polskich w SAOS (System Analizy Orzeczen Sadowych). Sady powszechne (COMMON) - takze orzeczenia biezace. ARCHIWALNE w SAOS: Sad Najwyzszy tylko do 2016-06 (nowsze: sn.pl/orzecznictwo), TK do 2015-12, KIO do 2018-09 - przy dateFrom poza tym zakresem wynik jest pusty, a odpowiedz to mowi. Sady administracyjne (WSA/NSA) NIE sa indeksowane. Daty bywaja znieksztalcone przez OCR - weryfikuj sygnature i date w zrodle. Przydatny do: analizy linii orzeczniczej, precedensow, wyszukiwania po tresci / sygnatuze / sedzim / podstawie prawnej. Bledy: `invalid_court_type` (zly enum), `upstream_error` (HTTP/timeout API).",
         "inputSchema": {
           "properties": {
             "all": {
@@ -96,7 +96,7 @@
               "type": "string"
             },
             "courtType": {
-              "description": "Typ sadu: COMMON=sady powszechne, SUPREME=Sad Najwyzszy, CONSTITUTIONAL_TRIBUNAL=Trybunal Konstytucyjny, NATIONAL_APPEAL_CHAMBER=Krajowa Izba Odwolawcza (KIO). NIE uzywaj ADMINISTRATIVE - sady admin nie sa w SAOS.",
+              "description": "Typ sadu: COMMON=sady powszechne, SUPREME=Sad Najwyzszy (w SAOS do 2016-06-22), CONSTITUTIONAL_TRIBUNAL=Trybunal Konstytucyjny (do 2015-12-09), NATIONAL_APPEAL_CHAMBER=Krajowa Izba Odwolawcza (KIO, do 2018-09-06). NIE uzywaj ADMINISTRATIVE - sady admin nie sa w SAOS.",
               "enum": [
                 "COMMON",
                 "SUPREME",
