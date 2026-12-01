@@ -6,7 +6,7 @@ An [agents.md](https://agents.md) standard file (Linux Foundation / Agentic AI F
 
 An **MCP (Model Context Protocol)** server for **case law of the Polish common courts, the Sad Najwyzszy (Supreme Court), the Trybunal Konstytucyjny (Constitutional Tribunal), and the KIO (National Appeal Chamber)** - via the public SAOS (System Analizy Orzeczen Sadowych - the courts' public case-law database) API, `https://saos.org.pl`.
 
-One of MateMatic's 5 Polish-law connectors: [`mcp-saos`](https://github.com/matematicsolutions/mcp-saos) (this one), [`mcp-nsa`](https://github.com/matematicsolutions/mcp-nsa), [`mcp-isap`](https://github.com/matematicsolutions/mcp-isap), [`mcp-krs`](https://github.com/matematicsolutions/mcp-krs), [`mcp-eu-sparql`](https://github.com/matematicsolutions/mcp-eu-sparql).
+One of MateMatic's 5 Polish-law connectors: [`mcp-saos`](https://github.com/pwasniowski/mcp-saos) (this one), [`mcp-nsa`](https://github.com/matematicsolutions/mcp-nsa), [`mcp-isap`](https://github.com/matematicsolutions/mcp-isap), [`mcp-krs`](https://github.com/matematicsolutions/mcp-krs), [`mcp-eu-sparql`](https://github.com/matematicsolutions/mcp-eu-sparql).
 
 The connector plugs in via `mcp-servers.json` in any protocol-compliant client (Claude Code, Patron, Cursor, Codex, Continue, etc.).
 
@@ -77,4 +77,4 @@ The connector is agent-agnostic (MCP) - it plugs into Claude Code, Patron, Curso
 
 **MIT** - see [LICENSE](./LICENSE). You may embed it in any commercial / open source product without restrictions.
 
-Citation: *MateMatic Solutions (2026), mcp-saos - MCP server for Polish SAOS case law, https://github.com/matematicsolutions/mcp-saos, MIT.*
+Citation: *MateMatic Solutions (2026), mcp-saos - MCP server for Polish SAOS case law, https://github.com/pwasniowski/mcp-saos, MIT.*

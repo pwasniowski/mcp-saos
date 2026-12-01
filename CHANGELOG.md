@@ -3,6 +3,46 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) +
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-01
+
+Pokrycie SN/TK/KIO i rodzaj orzeczenia po zgloszeniu z testu na zywo + przeniesienie repozytorium.
+Wersja minor: opis `search` i nowe pola wyniku; parametry bez zmian (descriptor lock zaktualizowany).
+
+### Fixed
+
+- **SN po 2016 -> goly "Brak wynikow".** Zmierzone na zywo 2026-12-01 (`courtType=SUPREME`,
+  sort JUDGMENT_DATE DESC): SAOS ma 38 081 orzeczen SN, najnowsze 2016-06-22; `judgmentDateFrom`
+  2017-01-01 / 2018-01-01 / 2020-01-01 (takze z `all`) -> 0. TK konczy sie 2015-12-09, KIO 2018-09-06;
+  sady powszechne sa biezace (~41 tys. od 2024). Parametry wysylane do SAOS byly poprawne
+  (`courtType`, `judgmentDateFrom`/`judgmentDateTo`). Commit 08c5abe (branch
+  `fix/saos-coverage-disclaimers`, juz w main) slusznie usunal ogolne "archiwum do 2016-2018", ale
+  razem z nim informacje, ze SN/TK/KIO SA archiwalne. Teraz `search` z `courtType` SUPREME /
+  CONSTITUTIONAL_TRIBUNAL / NATIONAL_APPEAL_CHAMBER zaczyna odpowiedz od uwagi o pokryciu (przy
+  `dateFrom` poza zasobem: "UWAGA POKRYCIE ... zero wynikow NIE oznacza braku orzecznictwa" + link,
+  dla SN https://www.sn.pl/orzecznictwo) i zwraca `structuredContent.coverage_notice`
+  (`beyond_coverage`, `saos_last_judgment_date`, `alternative_source`, `measured_at`).
+  Zachowane z 08c5abe: domyslne `judgmentDateTo` = dzis (daty OCR z przyszlosci).
+- **"Typ: REGULATION" przy orzeczeniu.** Mapowanie bylo surowe (kod SAOS bez etykiety). Zmierzone:
+  to dane SAOS - np. IX U 1095/25 (id 556297) ma `judgmentType: REGULATION`, a tresc zaczyna sie od
+  "UZASADNIENIE". Teraz Typ po polsku z kodem: wyrok (SENTENCE), postanowienie (DECISION),
+  uchwala (RESOLUTION), uzasadnienie (REASONS), zarzadzenie (REGULATION); przy jawnej
+  sprzecznosci naglowka tresci z klasyfikacja - linia "Uwaga" (dane zrodla bez zmian).
+  Citations: nowe pole `judgment_type_pl`, `judgment_type` bez zmian.
+
+### Changed
+
+- Repozytorium przeniesione do https://github.com/pwasniowski/mcp-saos; paczka `@legal-link/mcp-saos`,
+  nazwa w MCP Registry `io.github.pwasniowski/mcp-saos`. README: `npx -y github:pwasniowski/mcp-saos`
+  + konfiguracja Claude Desktop; tabela pokrycia wg typu sadu.
+- Dockerfile buduje ze zrodel. Workflow `release` tylko recznie; bez `NPM_TOKEN` publikacja pominieta
+  z komunikatem (job zielony). LICENSE bez zmian.
+
+### Verification
+
+- Na zywo (www.saos.org.pl): `npm run smoke` 7/7, `test/sonda.mjs` OK; recznie `search` SUPREME od
+  2019 (uwaga o pokryciu) i COMMON od 2026-11 (etykiety, uwaga przy REGULATION).
+- Offline: `npm test` (nowy `test/saos-meta.test.mjs`), `test:descriptors`, `test:package`.
+
 ## [1.3.1] - 2026-10-13
 
 Aktualizacja zaleznosci (bezpieczenstwo). Bez zmian w kodzie serwera i w kontrakcie narzedzi.

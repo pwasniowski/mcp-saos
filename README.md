@@ -2,17 +2,27 @@
 
 ## Installation (one command)
 
-Published on npm + the MCP Registry (`io.github.matematicsolutions/mcp-saos`). Run without cloning:
+Run straight from GitHub (no npm release needed; npm clones the repo and builds it via `prepare`):
 
 ```bash
-npx -y @matematicsolutions/mcp-saos
+npx -y github:pwasniowski/mcp-saos
 ```
 
-MCP client configuration (stdio):
+Claude Desktop (`claude_desktop_config.json`, section `mcpServers`):
 
 ```json
-{ "mcpServers": { "mcp-saos": { "command": "npx", "args": ["-y", "@matematicsolutions/mcp-saos"] } } }
+{
+  "mcpServers": {
+    "mcp-saos": {
+      "command": "npx",
+      "args": ["-y", "github:pwasniowski/mcp-saos"]
+    }
+  }
+}
 ```
+
+Once published to npm as `@legal-link/mcp-saos`, `npx -y @legal-link/mcp-saos` works the same way
+(MCP Registry name: `io.github.pwasniowski/mcp-saos`).
 
 (Building from source - below.)
 
@@ -28,9 +38,18 @@ communicating over stdio; the chat template (a fork of mike) calls it through th
 
 An open database of Polish court judgments. Public REST API, no key required.
 
-**Coverage caveat:** coverage is broad and includes current judgments
-(2024-2026 are well populated), but it is uneven by court type, and some
-Supreme Court resolutions exist only as citations in other judgments.
+**Coverage caveat:** common courts (COMMON) are broad and current (2024-2026 well
+populated). The other court types are **archival in SAOS** (measured live 2026-12-01):
+
+| courtType | Newest judgment in SAOS | Newer case law |
+|---|---|---|
+| SUPREME (Sad Najwyzszy) | 2016-06-22 | https://www.sn.pl/orzecznictwo |
+| CONSTITUTIONAL_TRIBUNAL | 2015-12-09 | https://ipo.trybunal.gov.pl |
+| NATIONAL_APPEAL_CHAMBER (KIO) | 2018-09-06 | https://orzeczenia.uzp.gov.pl |
+
+When `search` gets one of these `courtType`s with a `dateFrom` past that date, the response
+starts with an explicit `UWAGA POKRYCIE` notice and `structuredContent.coverage_notice`
+(an empty result there does NOT mean the court issued nothing).
 Verify anything critical against sn.pl, orzeczenia.ms.gov.pl, trybunal.gov.pl.
 
 The database covers: common courts (COMMON), the Sad Najwyzszy (Supreme Court, SUPREME),
@@ -76,7 +95,7 @@ NOT mean the judgment is still good law, and every response says so.
 ## Installation and build
 
 ```bash
-git clone https://github.com/matematicsolutions/mcp-saos
+git clone https://github.com/pwasniowski/mcp-saos
 cd mcp-saos
 npm install
 npm run build
@@ -140,6 +159,11 @@ The only production dependency: `@modelcontextprotocol/sdk`.
 - `pageSize` has a hard lower limit of 10 (SAOS returns HTTP 400 for less) -
   the server automatically enforces a minimum of 10.
 - `courtType=ADMINISTRATIVE` returns empty results - SAOS does not index WSA/NSA.
+- Judgment type is shown in Polish with the SAOS code: wyrok (SENTENCE), postanowienie
+  (DECISION), uchwala (RESOLUTION), uzasadnienie (REASONS), zarzadzenie (REGULATION).
+  SAOS itself labels some documents REGULATION although their text starts with
+  "UZASADNIENIE" (e.g. IX U 1095/25) - the server keeps the source value and adds a
+  warning line instead of "fixing" the data.
 - Dates in the database may contain OCR artifacts (e.g. "3013-12-04") - the case
   number is more reliable than the `judgmentDate` field.
 - Coverage is uneven by court type - the server states the relevant caveats
