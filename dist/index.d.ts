@@ -14,5 +14,5 @@
  *   saos_cite_check - citator "is the judgment alive": later citing judgments
  *                     + phrase scan for line-breaking language (see cite-check.ts)
  */
-export {};
+export declare function zPelnymTekstem<T>(wynik: T): T;
 //# sourceMappingURL=index.d.ts.map

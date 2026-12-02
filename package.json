@@ -1,6 +1,6 @@
 {
   "name": "@legal-link/mcp-saos",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "MCP server - Polish court judgments via SAOS API (System Analizy Orzeczen Sadowych)",
   "main": "dist/index.js",
   "scripts": {
